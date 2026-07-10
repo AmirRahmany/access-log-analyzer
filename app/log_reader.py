@@ -19,7 +19,7 @@ class LogReader:
         self.five_xx_counts = Counter()
         self.requests_per_hour = Counter()
 
-    def read_log_file(self, file_name, operation=None, field=None, limit=None):
+    def read_log_file(self, file_name, operation=None):
         parsed_log = None
         try:
             with open(file_name, 'r', encoding='utf8', errors='replace') as log_file:
@@ -30,10 +30,7 @@ class LogReader:
                         self.malformed_lines += 1
                         continue
 
-                    if field is not None:
-                        print(getattr(parsed_log, field))
-
-                    if operation in [LogCommand.REPORT, LogCommand.RPH] :
+                    if operation in [LogCommand.REPORT, LogCommand.RPH]:
                         self.collecting_log_statics(parsed_log)
 
             return LogStatistics(
@@ -82,4 +79,3 @@ class LogReader:
         datetime_parser = DateTimeParser()
         hour_key = datetime_parser.parse_timestamp(timestamp)
         self.requests_per_hour[hour_key] += 1
-
