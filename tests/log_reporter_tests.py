@@ -1,0 +1,163 @@
+import json
+import unittest
+from collections import Counter
+
+from app.log_reader import LogReader
+from tests.stub.log_reader_stub import LogReporterStub
+
+
+class LogReporterTests(unittest.TestCase):
+    def setUp(self):
+        self.reporter = LogReporterStub()
+
+    def test_build_base_report_correctly(self):
+        result = self.reporter.build_with_requests().build_report()
+        expected = {
+            "total_requests": 100,
+            "malformed_lines": 5,
+            "unique_ip_count": 3,
+            "top_endpoints": [
+                {
+                    "endpoint": "/products",
+                    "request_count": 40,
+                },
+                {
+                    "endpoint": "/login",
+                    "request_count": 30,
+                },
+                {
+                    "endpoint": "/",
+                    "request_count": 20,
+                },
+                {
+                    "endpoint": "/cart",
+                    "request_count": 10,
+                },
+            ],
+            "errors": {
+                "4xx": {
+                    "count": 4,
+                    "rate": 0.04,
+                },
+                "5xx": {
+                    "count": 2,
+                    "rate": 0.02,
+                },
+            },
+        }
+
+        self.assertEqual(result, expected)
+
+    def test_generate_report_json_returns_valid_json(self):
+        result = self.reporter.build_with_requests().generate_report_json()
+
+        parsed_json = json.loads(result)
+
+        self.assertEqual(parsed_json["total_requests"], 100)
+        self.assertEqual(parsed_json["malformed_lines"], 5)
+        self.assertEqual(parsed_json["unique_ip_count"], 3)
+
+        self.assertEqual(
+            parsed_json["errors"]["4xx"]["count"],
+            4,
+        )
+
+        self.assertEqual(
+            parsed_json["errors"]["4xx"]["rate"],
+            0.04,
+        )
+
+        self.assertEqual(
+            parsed_json["errors"]["5xx"]["count"],
+            2,
+        )
+
+        self.assertEqual(
+            parsed_json["errors"]["5xx"]["rate"],
+            0.02,
+        )
+
+    def test_generate_pretty_report_returns_readable_text(self):
+        result = self.reporter.build_with_requests().generate_pretty_report()
+
+        self.assertIn("Base Log Report", result)
+        self.assertIn("Total requests: 100", result)
+        self.assertIn("Malformed lines: 5", result)
+        self.assertIn("Unique IPs: 3", result)
+
+        self.assertIn("4xx responses: 4", result)
+        self.assertIn("4xx error rate: 4.00%", result)
+
+        self.assertIn("5xx responses: 2", result)
+        self.assertIn("5xx error rate: 2.00%", result)
+
+        self.assertIn("1. /products: 40 requests", result)
+        self.assertIn("2. /login: 30 requests", result)
+
+    def test_build_base_report_when_no_requests_exist(self):
+        reporter = LogReporterStub().build_with_no_requests()
+
+        result = reporter.build_base_report()
+        expected = {
+            "total_requests": 0,
+            "malformed_lines": 0,
+            "unique_ip_count": 0,
+            "top_endpoints": [],
+            "errors": {
+                "4xx": {
+                    "count": 0,
+                    "rate": 0.0,
+                },
+                "5xx": {
+                    "count": 0,
+                    "rate": 0.0,
+                },
+            },
+        }
+
+        self.assertEqual(result, expected)
+
+    def test_report_contains_only_top_ten_endpoints(self):
+        self.reporter.build_log_with(Counter({
+            "/endpoint-1": 110,
+            "/endpoint-2": 100,
+            "/endpoint-3": 90,
+            "/endpoint-4": 80,
+            "/endpoint-5": 70,
+            "/endpoint-6": 60,
+            "/endpoint-7": 50,
+            "/endpoint-8": 40,
+            "/endpoint-9": 30,
+            "/endpoint-10": 20,
+            "/endpoint-11": 10,
+        }))
+
+        result = self.reporter.build_base_report()
+
+        top_endpoints = result["top_endpoints"]
+
+        self.assertEqual(len(top_endpoints), 10)
+
+        self.assertEqual(
+            top_endpoints[0],
+            {
+                "endpoint": "/endpoint-1",
+                "request_count": 110,
+            },
+        )
+
+        self.assertEqual(
+            top_endpoints[-1],
+            {
+                "endpoint": "/endpoint-10",
+                "request_count": 20,
+            },
+        )
+
+        self.assertNotIn(
+            {
+                "endpoint": "/endpoint-11",
+                "request_count": 10,
+            },
+            top_endpoints,
+        )
