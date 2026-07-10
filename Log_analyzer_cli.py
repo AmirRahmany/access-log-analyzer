@@ -1,7 +1,8 @@
 import sys
 
-from app.log_operation import LogCommand
+from app.log_command import LogCommand
 from app.log_reader import LogReader
+from app.log_reporter import LogReporter
 
 
 def show_usage():
@@ -46,29 +47,22 @@ def main():
         show_usage()
         raise SystemExit(1)
 
-    log_reader = LogReader()
+    reader = LogReader()
 
     match command:
         case LogCommand.REPORT:
-            result = log_reader.read_log_file(
-                log_file_name,
-                LogCommand.REPORT,
-            )
-
-            if result is None:
-                raise SystemExit(1)
+            analysis = reader.read_log_file(log_file_name,LogCommand.REPORT,)
+            reporter = LogReporter(analysis)
 
             match format_name:
                 case "pretty":
-                    print(result.generate_pretty_report())
-
+                    print(reporter.generate_pretty_report())
                 case "json":
-                    print(result.generate_report_json())
+                    print(reporter.generate_report_json())
                 case "":
-                    print(result.build_base_report())
+                    print(reporter.build_base_report())
                 case _:
                     print(f"Unknown report format: {format_name}")
-                    print("Supported formats: json, pretty")
                     raise SystemExit(1)
 
         case LogCommand.PARSE:

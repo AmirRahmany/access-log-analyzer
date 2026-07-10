@@ -1,52 +1,72 @@
 from collections import Counter
+from dataclasses import field
 
-from app.log_reader import LogReader
+from app.log_analysis import LogAnalysis
+from app.log_reporter import LogReporter
 
 
-class LogReaderStub:
+class LogReporterStub:
     def __init__(self):
-        self.reader = LogReader()
-        self.init()
+        self.reporter = None
+        self.analysis = None
 
-    def init(self):
-        self.reader.total_request = 100
-        self.reader.malformed_lines = 5
+    def build_with_no_requests(self):
+        analysis = LogAnalysis(
+        total_requests= 0,
+        malformed_lines= 0,
+        unique_ips= set(),
+        endpoint_counts= Counter(),
+        four_xx_counts= Counter(),
+        five_xx_counts= Counter(),
+        )
+        self.reporter = LogReporter(analysis)
+        return self
 
-        self.reader.unique_ips = {
-            "203.0.113.10",
-            "203.0.113.20",
-            "203.0.113.30",
-        }
+    def build_with_requests(self):
+        analysis =  self.init_log_analysis()
+        self.reporter = LogReporter(analysis)
+        return self
 
-        self.reader.endpoint_counts = Counter({
-            "/products": 40,
-            "/login": 30,
-            "/": 20,
-            "/cart": 10,
-        })
+    def init_log_analysis(self):
+        self.analysis = LogAnalysis(
+            total_requests=100,
+            malformed_lines=5,
+            unique_ips={
+                "203.0.113.10",
+                "203.0.113.20",
+                "203.0.113.30",
+            },
+            endpoint_counts=Counter({
+                "/products": 40,
+                "/login": 30,
+                "/": 20,
+                "/cart": 10,
+            }),
+            four_xx_counts=Counter({
+                404: 3,
+                403: 1,
+            }),
+            five_xx_counts=Counter({
+                500: 1,
+                503: 1,
+            })
 
-        self.reader.four_xx_counts = Counter({
-            404: 3,
-            403: 1,
-        })
-
-        self.reader.five_xx_counts = Counter({
-            500: 1,
-            503: 1,
-        })
+        )
+        return self.analysis
 
     def build_report(self):
-        return self.reader.build_base_report()
+        return self.reporter.build_base_report()
 
     def generate_report_json(self):
-        return self.reader.generate_report_json()
+        return self.reporter.generate_report_json()
 
     def generate_pretty_report(self):
-        return self.reader.generate_pretty_report()
+        return self.reporter.generate_pretty_report()
 
     def build_base_report(self):
-        return self.reader.build_base_report()
+        return self.reporter.build_base_report()
 
-    def build_log_with(self,endpoints):
-        self.reader.endpoint_counts = endpoints
-
+    def build_log_with(self, endpoints):
+        analysis = self.init_log_analysis()
+        self.reporter = LogReporter(analysis)
+        self.analysis.endpoint_counts = endpoints

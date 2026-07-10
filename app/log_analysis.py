@@ -9,5 +9,5 @@ class LogAnalysis:
     malformed_lines: int
     unique_ips: set
     endpoint_counts: Counter
-    four_hundred_code_counts: Counter
-    five_hundred_code_counts: Counter
+    four_xx_counts : Counter
+    five_xx_counts : Counter

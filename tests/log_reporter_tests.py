@@ -3,15 +3,15 @@ import unittest
 from collections import Counter
 
 from app.log_reader import LogReader
-from tests.stub.log_reader_stub import LogReaderStub
+from tests.stub.log_reader_stub import LogReporterStub
 
 
 class LogReporterTests(unittest.TestCase):
     def setUp(self):
-        self.reader = LogReaderStub()
+        self.reporter = LogReporterStub()
 
     def test_build_base_report_correctly(self):
-        result = self.reader.build_report()
+        result = self.reporter.build_with_requests().build_report()
         expected = {
             "total_requests": 100,
             "malformed_lines": 5,
@@ -49,7 +49,7 @@ class LogReporterTests(unittest.TestCase):
         self.assertEqual(result, expected)
 
     def test_generate_report_json_returns_valid_json(self):
-        result = self.reader.generate_report_json()
+        result = self.reporter.build_with_requests().generate_report_json()
 
         parsed_json = json.loads(result)
 
@@ -78,7 +78,7 @@ class LogReporterTests(unittest.TestCase):
         )
 
     def test_generate_pretty_report_returns_readable_text(self):
-        result = self.reader.generate_pretty_report()
+        result = self.reporter.build_with_requests().generate_pretty_report()
 
         self.assertIn("Base Log Report", result)
         self.assertIn("Total requests: 100", result)
@@ -95,10 +95,9 @@ class LogReporterTests(unittest.TestCase):
         self.assertIn("2. /login: 30 requests", result)
 
     def test_build_base_report_when_no_requests_exist(self):
-        reader = LogReader()
+        reporter = LogReporterStub().build_with_no_requests()
 
-        result = reader.build_base_report()
-
+        result = reporter.build_base_report()
         expected = {
             "total_requests": 0,
             "malformed_lines": 0,
@@ -119,7 +118,7 @@ class LogReporterTests(unittest.TestCase):
         self.assertEqual(result, expected)
 
     def test_report_contains_only_top_ten_endpoints(self):
-        self.reader.build_log_with(Counter({
+        self.reporter.build_log_with(Counter({
             "/endpoint-1": 110,
             "/endpoint-2": 100,
             "/endpoint-3": 90,
@@ -133,7 +132,7 @@ class LogReporterTests(unittest.TestCase):
             "/endpoint-11": 10,
         }))
 
-        result = self.reader.build_base_report()
+        result = self.reporter.build_base_report()
 
         top_endpoints = result["top_endpoints"]
 
