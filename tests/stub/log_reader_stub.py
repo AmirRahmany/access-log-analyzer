@@ -10,7 +10,7 @@ class LogReaderStub:
 
     def init(self):
         self.reader.total_request = 100
-        self.reader.number_of_malformed_lines = 5
+        self.reader.malformed_lines = 5
 
         self.reader.unique_ips = {
             "203.0.113.10",
@@ -25,12 +25,12 @@ class LogReaderStub:
             "/cart": 10,
         })
 
-        self.reader.four_hundred_code_counts = Counter({
+        self.reader.four_xx_counts = Counter({
             404: 3,
             403: 1,
         })
 
-        self.reader.five_hundred_code_counts = Counter({
+        self.reader.five_xx_counts = Counter({
             500: 1,
             503: 1,
         })

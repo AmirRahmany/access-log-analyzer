@@ -1,19 +1,21 @@
 import json
 from collections import Counter
 
-from app.log_operation import LogCommand
+from app.log_command import LogCommand
+
+from app.log_analysis import LogAnalysis
 from app.log_parser import LogParser
 
 
 class LogReader:
     def __init__(self):
         self.parser = LogParser()
-        self.number_of_malformed_lines = 0
+        self.malformed_lines = 0
         self.total_request = 0
         self.endpoint_counts = Counter()
         self.unique_ips = set()
-        self.four_hundred_code_counts = Counter()
-        self.five_hundred_code_counts = Counter()
+        self.four_xx_counts = Counter()
+        self.five_xx_counts = Counter()
 
     def read_log_file(self, file_name, operation=None, field=None, limit=None):
         parsed_log = None
@@ -23,15 +25,23 @@ class LogReader:
                     if operation in [LogCommand.PARSE, LogCommand.REPORT]:
                         parsed_log = self.parser.parse_line(line)
                     if parsed_log is None:
-                        self.number_of_malformed_lines += 1
+                        self.malformed_lines += 1
                         continue
 
                     if field is not None:
                         print(getattr(parsed_log, field))
 
                     if operation == LogCommand.REPORT:
-                        self.process_log_entry(parsed_log)
-            return self
+                        self.collecting_log_statics(parsed_log)
+
+            return LogAnalysis(
+                total_requests=self.total_request,
+                malformed_lines=self.malformed_lines,
+                unique_ips=self.unique_ips,
+                endpoint_counts=self.endpoint_counts,
+                four_hundred_code_counts=self.four_xx_counts,
+                five_hundred_code_counts=self.five_xx_counts,
+            )
         except FileNotFoundError:
             print(f"File not found: {file_name}")
         except PermissionError:
@@ -39,7 +49,7 @@ class LogReader:
         except IsADirectoryError:
             print(f"Path is a directory, not a file: {file_name}")
 
-    def process_log_entry(self, parsed_log) -> None:
+    def collecting_log_statics(self, parsed_log) -> None:
         self.increment_total_request()
         self.track_endpoint_traffic(parsed_log)
         self.track_unique_visitor(parsed_log)
@@ -63,12 +73,12 @@ class LogReader:
         )
 
     def build_base_report(self):
-        four_xx_count = self.four_hundred_code_counts.total()
-        five_xx_count = self.five_hundred_code_counts.total()
+        four_xx_count = self.four_xx_counts.total()
+        five_xx_count = self.five_xx_counts.total()
 
         report = {
             "total_requests": self.total_request,
-            "malformed_lines": self.number_of_malformed_lines,
+            "malformed_lines": self.malformed_lines,
             "unique_ip_count": len(self.unique_ips),
             "top_endpoints": self.build_top_endpoints_report(10),
             "errors": {
@@ -92,8 +102,8 @@ class LogReader:
         return report
 
     def generate_pretty_report(self):
-        four_xx_count = self.four_hundred_code_counts.total()
-        five_xx_count = self.five_hundred_code_counts.total()
+        four_xx_count = self.four_xx_counts.total()
+        five_xx_count = self.five_xx_counts.total()
 
         four_xx_rate = self.compute_error_rate_for(
             four_xx_count
@@ -107,7 +117,7 @@ class LogReader:
             "Base Log Report",
             "===================",
             f"Total requests: {self.total_request}",
-            f"Malformed lines: {self.number_of_malformed_lines}",
+            f"Malformed lines: {self.malformed_lines}",
             f"Unique IPs: {len(self.unique_ips)}",
             f"4xx responses: {four_xx_count}",
             f"4xx error rate: {four_xx_rate:.2%}",
@@ -135,11 +145,11 @@ class LogReader:
 
     def track_4xx_response(self, status_code: int):
         if 400 <= status_code < 500:
-            self.four_hundred_code_counts[status_code] += 1
+            self.four_xx_counts[status_code] += 1
 
     def track_5xx_response(self, status_code: int):
         if 500 <= status_code < 600:
-            self.five_hundred_code_counts[status_code] += 1
+            self.five_xx_counts[status_code] += 1
 
     def compute_error_rate_for(self, error_counts):
         if self.total_request == 0:
