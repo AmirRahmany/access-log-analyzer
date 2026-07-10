@@ -18,6 +18,7 @@ class LogReporterStub:
         endpoint_counts= Counter(),
         four_xx_counts= Counter(),
         five_xx_counts= Counter(),
+        requests_per_hour= Counter(),
         )
         self.reporter = LogReporter(analysis)
         return self
@@ -49,8 +50,12 @@ class LogReporterStub:
             five_xx_counts=Counter({
                 500: 1,
                 503: 1,
-            })
-
+            }),
+            requests_per_hour=Counter({
+            "2026-06-01 00:00": 10,
+            "2026-06-01 01:00": 20,
+            "2026-06-01 02:00": 5,
+        })
         )
         return self.analysis
 
@@ -70,3 +75,13 @@ class LogReporterStub:
         analysis = self.init_log_analysis()
         self.reporter = LogReporter(analysis)
         self.analysis.endpoint_counts = endpoints
+
+    def build_hourly_series(self):
+        return self.reporter.build_hourly_series()
+
+    def generate_hourly_table(self):
+        return self.reporter.generate_hourly_table()
+
+    def generate_hourly_histogram(self):
+        return self.reporter.generate_hourly_histogram()
+
