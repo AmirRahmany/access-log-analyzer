@@ -157,57 +157,35 @@ class LogReporter:
 
     def build_hourly_series(self):
         hourly_counts = self.statistics.requests_per_hour
-
         if not hourly_counts:
             return []
 
         hour_format = "%Y-%m-%d %H:00"
-        parsed_hours = []
 
-        for hour in hourly_counts:
-            parsed_hour = datetime.strptime(
-                hour,
-                hour_format,
-            )
-            parsed_hours.append(parsed_hour)
+        first_hour_str = min(hourly_counts.keys())
+        last_hour_str = max(hourly_counts.keys())
 
-        current_hour = min(parsed_hours)
-        last_hour = max(parsed_hours)
+        current_hour = datetime.strptime(first_hour_str, hour_format)
+        last_hour = datetime.strptime(last_hour_str, hour_format)
 
         hourly_series = []
-
         while current_hour <= last_hour:
             hour_label = current_hour.strftime(hour_format)
+            request_count = hourly_counts.get(hour_label, 0)
 
-            request_count = hourly_counts.get(
-                hour_label,
-                0,
-            )
-
-            hourly_series.append(
-                (hour_label, request_count)
-            )
-
+            hourly_series.append((hour_label, request_count))
             current_hour += timedelta(hours=1)
 
         return hourly_series
 
     def generate_hourly_table(self):
         hourly_series = self.build_hourly_series()
-
         if not hourly_series:
             return "No hourly traffic data available."
 
-        request_counts = []
-
-        for hour, request_count in hourly_series:
-            request_counts.append(request_count)
-
-        peak_count = max(request_counts)
-        lowest_count = min(request_counts)
-
-        peak_hours = []
-        lowest_hours = []
+        counts = [count for _, count in hourly_series]
+        peak_count = max(counts)
+        lowest_count = min(counts)
 
         lines = [
             "Hourly Traffic Report",
@@ -217,61 +195,34 @@ class LogReporter:
             f"{'-' * 17}-+-{'-' * 8}",
         ]
 
-        for hour, request_count in hourly_series:
-            marker = ""
+        peak_hours = []
+        lowest_hours = []
 
-            if request_count == peak_count:
+        for hour, count in hourly_series:
+            marker = ""
+            if count == peak_count:
                 peak_hours.append(hour)
                 marker = "  <-- PEAK"
-
-            if request_count == lowest_count:
+            elif count == lowest_count:
                 lowest_hours.append(hour)
+                marker = "  <-- LOW"
 
-                if marker == "":
-                    marker = "  <-- LOW"
+            lines.append(f"{hour:<17} | {count:>8}{marker}")
 
-            lines.append(
-                f"{hour:<17} | {request_count:>8}{marker}"
-            )
-
-        lines.extend([
-            "",
-            (
-                f"Peak traffic: {', '.join(peak_hours)} "
-                f"({peak_count} requests)"
-            ),
-            (
-                f"Lowest traffic: {', '.join(lowest_hours)} "
-                f"({lowest_count} requests)"
-            ),
-        ])
+        lines.append("")
+        lines.append(f"Peak traffic: {', '.join(peak_hours)} ({peak_count} requests)")
+        lines.append(f"Lowest traffic: {', '.join(lowest_hours)} ({lowest_count} requests)")
 
         return "\n".join(lines)
 
     def generate_hourly_histogram(self):
         hourly_series = self.build_hourly_series()
-
         if not hourly_series:
             return "No hourly traffic data available."
 
         counts = [count for _, count in hourly_series]
-
         peak_count = max(counts)
         lowest_count = min(counts)
-
-        peak_hours = [
-            hour
-            for hour, count in hourly_series
-            if count == peak_count
-        ]
-
-        lowest_hours = [
-            hour
-            for hour, count in hourly_series
-            if count == lowest_count
-        ]
-
-        bar_width = 40
 
         lines = [
             "Hourly Traffic Histogram",
@@ -279,38 +230,30 @@ class LogReporter:
             "",
         ]
 
+        peak_hours = []
+        lowest_hours = []
+
         for hour, count in hourly_series:
-            if count == 0 or peak_count == 0:
+            if peak_count == 0 or count == 0:
                 bar_length = 0
             else:
-                bar_length = max(
-                    1,
-                    int(count / peak_count * bar_width),
-                )
+                bar_length = max(1, int(count / peak_count * 40))
 
             bar = "#" * bar_length
 
+            # مشخص کردن برچسب ستاره دار برای هیستوگرام
+            marker = ""
             if count == peak_count:
+                peak_hours.append(hour)
                 marker = " PEAK"
             elif count == lowest_count:
+                lowest_hours.append(hour)
                 marker = " LOW"
-            else:
-                marker = ""
 
-            lines.append(
-                f"{hour} | {bar:<40} {count:>6}{marker}"
-            )
+            lines.append(f"{hour} | {bar:<40} {count:>6}{marker}")
 
-        lines.extend([
-            "",
-            (
-                f"Peak traffic: {', '.join(peak_hours)} "
-                f"({peak_count} requests)"
-            ),
-            (
-                f"Lowest traffic: {', '.join(lowest_hours)} "
-                f"({lowest_count} requests)"
-            ),
-        ])
+        lines.append("")
+        lines.append(f"Peak traffic: {', '.join(peak_hours)} ({peak_count} requests)")
+        lines.append(f"Lowest traffic: {', '.join(lowest_hours)} ({lowest_count} requests)")
 
         return "\n".join(lines)
