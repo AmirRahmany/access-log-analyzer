@@ -1,10 +1,10 @@
 import json
 
-from app.log_analysis import LogAnalysis
+from app.log_statistics import LogStatistics
 
 
 class LogReporter:
-    def __init__(self, analysis: LogAnalysis):
+    def __init__(self, analysis: LogStatistics):
         self.analysis = analysis
 
     def compute_error_rate_for(self, error_counts):

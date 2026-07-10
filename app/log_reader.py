@@ -3,7 +3,7 @@ from collections import Counter
 
 from app.log_command import LogCommand
 
-from app.log_analysis import LogAnalysis
+from app.log_statistics import LogStatistics
 from app.log_parser import LogParser
 
 
@@ -34,7 +34,7 @@ class LogReader:
                     if operation == LogCommand.REPORT:
                         self.collecting_log_statics(parsed_log)
 
-            return LogAnalysis(
+            return LogStatistics(
                 total_requests=self.total_request,
                 malformed_lines=self.malformed_lines,
                 unique_ips=self.unique_ips,

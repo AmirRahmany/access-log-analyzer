@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 
 @dataclass
-class LogAnalysis:
+class LogStatistics:
     total_requests: int
     malformed_lines: int
     unique_ips: set
