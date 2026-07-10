@@ -3,6 +3,8 @@ import unittest
 from collections import Counter
 
 from app.log_reader import LogReader
+from app.log_reporter import LogReporter
+from app.log_statistics import LogStatistics
 from tests.stub.log_reader_stub import LogReporterStub
 
 
@@ -160,4 +162,85 @@ class LogReporterTests(unittest.TestCase):
                 "request_count": 10,
             },
             top_endpoints,
+        )
+
+    def test_build_hourly_series_returns_sorted_hours(self):
+        result = self.reporter.build_with_requests().build_hourly_series()
+
+        expected = [
+            ("2026-06-01 00:00", 10),
+            ("2026-06-01 01:00", 20),
+            ("2026-06-01 02:00", 5),
+        ]
+
+        self.assertEqual(expected, result)
+
+    def test_hourly_table_contains_request_counts(self):
+        result = self.reporter.build_with_requests().generate_hourly_table()
+
+        self.assertIn("2026-06-01 00:00", result)
+        self.assertIn("2026-06-01 01:00", result)
+        self.assertIn("2026-06-01 02:00", result)
+
+        self.assertIn("10", result)
+        self.assertIn("20", result)
+        self.assertIn("5", result)
+
+    def test_hourly_table_shows_peak_traffic(self):
+        result = self.reporter.build_with_requests().generate_hourly_table()
+
+        self.assertIn("Peak traffic:", result)
+        self.assertIn(
+            "2026-06-01 01:00",
+            result,
+        )
+        self.assertIn(
+            "20 requests",
+            result,
+        )
+
+    def test_hourly_table_shows_lowest_traffic(self):
+        result = self.reporter.build_with_requests().generate_hourly_table()
+
+        self.assertIn("Lowest traffic:", result)
+        self.assertIn(
+            "2026-06-01 02:00",
+            result,
+        )
+        self.assertIn(
+            "5 requests",
+            result,
+        )
+
+    def test_hourly_histogram_contains_same_counts_as_table(self):
+        histogram = self.reporter.build_with_requests().generate_hourly_histogram()
+
+        self.assertIn("2026-06-01 00:00", histogram)
+        self.assertIn("2026-06-01 01:00", histogram)
+        self.assertIn("2026-06-01 02:00", histogram)
+
+        self.assertIn("10", histogram)
+        self.assertIn("20", histogram)
+        self.assertIn("5", histogram)
+
+    def test_hourly_histogram_marks_peak_and_low(self):
+        result = self.reporter.build_with_requests().generate_hourly_histogram()
+
+        self.assertIn("PEAK", result)
+        self.assertIn("LOW", result)
+
+    def test_hourly_histogram_returns_message_when_empty(self):
+        result = self.reporter.build_with_no_requests().generate_hourly_histogram()
+
+        self.assertEqual(
+            "No hourly traffic data available.",
+            result
+        )
+
+    def test_hourly_table_returns_message_when_empty(self):
+        result = self.reporter.build_with_no_requests().generate_hourly_table()
+
+        self.assertEqual(
+            result,
+            "No hourly traffic data available.",
         )
