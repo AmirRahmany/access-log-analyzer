@@ -9,10 +9,16 @@ def show_usage():
     print("Usage:")
     print(
         "python log_analyzer_cli.py "
-        "<log-file> report [empty(raw report)|json|pretty]"
+        "<log-file> report [raw|json|pretty]"
     )
+    print(
+        "python log_analyzer_cli.py "
+        "<log-file> rph [table|histogram|text]"
+    )
+
     print()
     print("Examples:")
+
     print(
         "python log_analyzer_cli.py "
         "app/access.log report"
@@ -25,6 +31,35 @@ def show_usage():
         "python log_analyzer_cli.py "
         "app/access.log report pretty"
     )
+
+    print(
+        "python log_analyzer_cli.py "
+        "app/access.log rph"
+    )
+    print(
+        "python log_analyzer_cli.py "
+        "app/access.log rph table"
+    )
+    print(
+        "python log_analyzer_cli.py "
+        "app/access.log rph histogram"
+    )
+
+    print()
+    print("Commands:")
+    print("  report   Show the base log analysis report")
+    print("  rph      Show requests grouped by hour")
+
+    print()
+    print("Report formats:")
+    print("  raw      Show the raw Python report")
+    print("  json     Show the report as JSON")
+    print("  pretty   Show a readable text report")
+
+    print()
+    print("RPH formats:")
+    print("  table       Show requests per hour as a table")
+    print("  histogram   Show requests per hour as a text histogram")
 
 
 def main():
@@ -50,8 +85,32 @@ def main():
     reader = LogReader()
 
     match command:
+        case LogCommand.RPH:
+            statistics = reader.read_log_file(
+                log_file_name,
+                LogCommand.RPH,
+            )
+            reporter = LogReporter(statistics)
+
+            match format_name:
+                case "table":
+                    print(reporter.generate_hourly_table())
+
+                case "histogram" | "hist":
+                    print(reporter.generate_hourly_histogram())
+
+                case "text":
+                    print(reporter.generate_hourly_report_json())
+                case "":
+                    print(reporter.generate_hourly_report_pretty())
+                case _:
+                    print(
+                        "Unknown RPH format. "
+                        "Supported formats: table, histogram"
+                    )
+
         case LogCommand.REPORT:
-            analysis = reader.read_log_file(log_file_name,LogCommand.REPORT,)
+            analysis = reader.read_log_file(log_file_name, LogCommand.REPORT, )
             reporter = LogReporter(analysis)
 
             match format_name:
