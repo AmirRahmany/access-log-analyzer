@@ -188,8 +188,6 @@ class LogReporter:
                 bar_length = max(1, int(count / peak_count * 40))
 
             bar = "#" * bar_length
-
-            # مشخص کردن برچسب ستاره دار برای هیستوگرام
             marker = ""
             if count == peak_count:
                 peak_hours.append(hour)
