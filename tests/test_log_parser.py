@@ -1,9 +1,5 @@
 import unittest
-
-import pytest
-
 from app.log_parser import LogParser
-
 
 class TestLogParser(unittest.TestCase):
 

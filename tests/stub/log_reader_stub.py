@@ -75,6 +75,7 @@ class LogReporterStub:
         analysis = self.init_log_analysis()
         self.reporter = LogReporter(analysis)
         self.analysis.endpoint_counts = endpoints
+        return self
 
     def build_hourly_series(self):
         return self.reporter.build_hourly_series()
@@ -84,4 +85,3 @@ class LogReporterStub:
 
     def generate_hourly_histogram(self):
         return self.reporter.generate_hourly_histogram()
-
