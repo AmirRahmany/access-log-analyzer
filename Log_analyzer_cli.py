@@ -1,70 +1,62 @@
+import argparse
+import os
 import sys
 
 from app.log_command import LogCommand
 from app.log_reader import LogReader
 from app.log_reporter import LogReporter
 
-
-def show_usage():
-    # متن راهنما برای خلوت شدن تابع main به یک رشته (String) واحد تبدیل شد
-    print("""Usage:
-python log_analyzer_cli.py <log-file> report [raw|json|pretty]
-python log_analyzer_cli.py <log-file> rph [table|histogram|text]
-
-Examples:
-python log_analyzer_cli.py app/access.log report
-python log_analyzer_cli.py app/access.log report json
-python log_analyzer_cli.py app/access.log report pretty
-python log_analyzer_cli.py app/access.log rph
-python log_analyzer_cli.py app/access.log rph table
-python log_analyzer_cli.py app/access.log rph histogram
-
-Commands:
-  report   Show the base log analysis report
-  rph      Show requests grouped by hour
-
-Report formats:
-  raw      Show the raw Python report
-  json     Show the report as JSON
-  pretty   Show a readable text report
-
-RPH formats:
-  table       Show requests per hour as a table
-  histogram   Show requests per hour as a text histogram
-  text        Show requests per hour as a text report
-  json        Show requests per hour as a JSON report""")
-
-
-
 def main():
-    show_help_if_user_enter_incorrect_command()
+    parser = argparse.ArgumentParser(
+        description="Log Analyzer CLI Tool",
+        formatter_class=argparse.RawTextHelpFormatter
+    )
 
-    log_file_name = sys.argv[1]
-    command_text = sys.argv[2].lower()
+    parser.add_argument(
+        "-f", "--file",
+        required=True,
+        help="Path to the access log file"
+    )
 
-    parameter = get_nth_parameter_if_exist(nth=3)
+    parser.add_argument(
+        "-t", "--type",
+        choices=["report", "rph"],
+        required=True,
+        help="Type of analysis:\n"
+             "  report - Show the base log analysis report\n"
+             "  rph    - Show requests grouped by hour"
+    )
 
-    validated_command = validate_input_command(command_text)
+    parser.add_argument(
+        "--format",
+        choices=["pretty", "json", "raw", "table", "histogram", "hist", "text"],
+        default=None,
+        help="Output format:\n"
+             "  For report: pretty, json, raw (default)\n"
+             "  For rph:    table (default), histogram, hist, text, json"
+    )
+
+    args = parser.parse_args()
+
+    if not os.path.exists(args.file):
+        print(f"Error: File not found at '{args.file}'", file=sys.stderr)
+        sys.exit(1)
+
+    output_format = args.format.lower() if args.format else ""
+    validated_command = LogCommand(args.type.lower())
 
     reader = LogReader()
-
-    data = reader.read_log_file(log_file_name, validated_command)
+    data = reader.read_log_file(args.file, validated_command)
     reporter = LogReporter(data)
 
     match validated_command:
         case LogCommand.RPH:
-            handle_rph_command(reporter, parameter)
+            handle_rph_command(reporter, output_format)
         case LogCommand.REPORT:
-            handle_report_command(reporter, parameter)
+            handle_report_command(reporter, output_format)
         case _:
             print(f"Unsupported command: {validated_command.value}")
             sys.exit(1)
-
-
-def show_help_if_user_enter_incorrect_command():
-    if len(sys.argv) < 3:
-        show_usage()
-        sys.exit(1)
 
 
 def handle_rph_command(reporter, format_param):
@@ -73,7 +65,7 @@ def handle_rph_command(reporter, format_param):
             print(reporter.generate_hourly_table())
         case "histogram" | "hist":
             print(reporter.generate_hourly_histogram())
-        case "text":
+        case "text" | "json":
             print(reporter.generate_hourly_report_json())
         case "":
             print(reporter.generate_hourly_report_pretty())
@@ -92,19 +84,6 @@ def handle_report_command(reporter, format_param):
         case _:
             print(f"Unknown report format: {format_param}")
             sys.exit(1)
-
-def validate_input_command(command_text: str) -> LogCommand:
-    try:
-        command = LogCommand(command_text)
-    except ValueError:
-        print(f"Unknown command: {command_text}")
-        show_usage()
-        sys.exit(1)
-    return command
-
-
-def get_nth_parameter_if_exist(nth:int) -> str:
-    return sys.argv[nth].lower() if len(sys.argv) > nth else ""
 
 
 if __name__ == "__main__":
