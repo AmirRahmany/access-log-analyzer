@@ -120,7 +120,7 @@ class LogReporterTests(unittest.TestCase):
         self.assertEqual(result, expected)
 
     def test_report_contains_only_top_ten_endpoints(self):
-        self.reporter.build_log_with(Counter({
+        reporter = self.reporter.build_log_with(Counter({
             "/endpoint-1": 110,
             "/endpoint-2": 100,
             "/endpoint-3": 90,
@@ -134,7 +134,7 @@ class LogReporterTests(unittest.TestCase):
             "/endpoint-11": 10,
         }))
 
-        result = self.reporter.build_base_report()
+        result = reporter.build_base_report()
 
         top_endpoints = result["top_endpoints"]
 

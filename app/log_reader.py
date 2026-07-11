@@ -1,11 +1,9 @@
-import json
 from collections import Counter
 
 from app.helper.date_time_parser import DateTimeParser
 from app.log_command import LogCommand
-from datetime import datetime, timedelta
-from app.log_statistics import LogStatistics
 from app.log_parser import LogParser
+from app.log_statistics import LogStatistics
 
 
 class LogReader:
