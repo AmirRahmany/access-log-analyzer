@@ -23,13 +23,13 @@ The tool uses a flag-based interface for clear execution.
 
 **Run Base Report:**
 ```bash
-python log_analyzer_cli_tool.py -f data/access.log -t report --format pretty
-python log_analyzer_cli_tool.py -f data/access.log -t report --format json
+python log_analyzer_cli.py -f data/access.log -t report --format pretty
+python log_analyzer_cli.py -f data/access.log -t report --format json
 ````
 **Run Requests Per Hour:**
 ```bash
-python log_analyzer_cli_tool.py -f data/access.log -t rph --format table
-python log_analyzer_cli_tool.py -f data/access.log -t rph --format hist
+python log_analyzer_cli.py -f data/access.log -t rph --format table
+python log_analyzer_cli.py -f data/access.log -t rph --format hist
 ```
 ---
 ##  Architectural Design
@@ -42,6 +42,7 @@ To ensure the codebase is modular, maintainable, and easily testable, responsibi
 * **`LogReporter`**: Purely a presentation layer. It takes raw data metrics and formats them (JSON, text, histograms,table).
 
 #### Because these layers are decoupled, the presentation and parsing logic can be extensively unit-tested in isolation using mock data, without ever touching the disk.
+
 ---
 ## Problems Faced & Resolutions
 ### 1. Distinguishing Operations from Parameters in the CLI
