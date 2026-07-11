@@ -8,7 +8,7 @@ from app.log_reporter import LogReporter
 class LogReporterStub:
     def __init__(self):
         self.reporter = None
-        self.analysis = None
+        self.statistics = None
 
     def build_with_no_requests(self):
         analysis = LogStatistics(
@@ -29,7 +29,7 @@ class LogReporterStub:
         return self
 
     def init_log_analysis(self):
-        self.analysis = LogStatistics(
+        self.statistics = LogStatistics(
             total_requests=100,
             malformed_lines=5,
             unique_ips={
@@ -57,7 +57,7 @@ class LogReporterStub:
             "2026-06-01 02:00": 5,
         })
         )
-        return self.analysis
+        return self.statistics
 
     def build_report(self):
         return self.reporter.build_base_report()
@@ -74,7 +74,7 @@ class LogReporterStub:
     def build_log_with(self, endpoints):
         analysis = self.init_log_analysis()
         self.reporter = LogReporter(analysis)
-        self.analysis.endpoint_counts = endpoints
+        self.statistics.endpoint_counts = endpoints
         return self
 
     def build_hourly_series(self):
@@ -85,3 +85,9 @@ class LogReporterStub:
 
     def generate_hourly_histogram(self):
         return self.reporter.generate_hourly_histogram()
+
+    def build_log_with_hourly(self, hourly_counts):
+        analysis = self.init_log_analysis()
+        self.statistics.requests_per_hour = hourly_counts
+        self.reporter = LogReporter(analysis)
+        return self

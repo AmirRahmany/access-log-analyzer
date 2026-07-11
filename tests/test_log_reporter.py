@@ -244,3 +244,20 @@ class LogReporterTests(unittest.TestCase):
             result,
             "No hourly traffic data available.",
         )
+
+    def test_build_hourly_series_fills_gaps_with_zero(self):
+        reporter = self.reporter.build_log_with_hourly(Counter({
+            "2026-06-01 00:00": 5,
+            "2026-06-01 01:00": 5,
+            "2026-06-01 02:00": 5,
+            "2026-06-01 05:00": 5,
+        }))
+
+        result = reporter.build_hourly_series()
+
+        self.assertEqual(len(result), 6)
+
+        result_dict = dict(result)
+        self.assertEqual(result_dict["2026-06-01 03:00"], 0)
+        self.assertEqual(result_dict["2026-06-01 04:00"], 0)
+        self.assertEqual(result_dict["2026-06-01 05:00"], 5)
