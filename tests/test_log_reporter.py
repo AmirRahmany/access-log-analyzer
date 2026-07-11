@@ -2,18 +2,16 @@ import json
 import unittest
 from collections import Counter
 
-from app.log_reader import LogReader
-from app.log_reporter import LogReporter
-from app.log_statistics import LogStatistics
-from tests.stub.log_reader_stub import LogReporterStub
+from tests.stub.log_reader_builder import LogReporterBuilder
 
 
 class LogReporterTests(unittest.TestCase):
     def setUp(self):
-        self.reporter = LogReporterStub()
+        self.builder = LogReporterBuilder()
 
     def test_build_base_report_correctly(self):
-        result = self.reporter.build_with_requests().build_report()
+        reporter = self.builder.build_with_requests()
+        result = reporter.build_base_report()
         expected = {
             "total_requests": 100,
             "malformed_lines": 5,
@@ -51,7 +49,7 @@ class LogReporterTests(unittest.TestCase):
         self.assertEqual(result, expected)
 
     def test_generate_report_json_returns_valid_json(self):
-        result = self.reporter.build_with_requests().generate_report_json()
+        result = self.builder.build_with_requests().generate_report_json()
 
         parsed_json = json.loads(result)
 
@@ -80,7 +78,7 @@ class LogReporterTests(unittest.TestCase):
         )
 
     def test_generate_pretty_report_returns_readable_text(self):
-        result = self.reporter.build_with_requests().generate_pretty_report()
+        result = self.builder.build_with_requests().generate_pretty_report()
 
         self.assertIn("Base Log Report", result)
         self.assertIn("Total requests: 100", result)
@@ -97,7 +95,7 @@ class LogReporterTests(unittest.TestCase):
         self.assertIn("2. /login: 30 requests", result)
 
     def test_build_base_report_when_no_requests_exist(self):
-        reporter = LogReporterStub().build_with_no_requests()
+        reporter = self.builder.build_with_no_requests()
 
         result = reporter.build_base_report()
         expected = {
@@ -120,7 +118,7 @@ class LogReporterTests(unittest.TestCase):
         self.assertEqual(result, expected)
 
     def test_report_contains_only_top_ten_endpoints(self):
-        reporter = self.reporter.build_log_with(Counter({
+        reporter = self.builder.build_log_with_endpoints(Counter({
             "/endpoint-1": 110,
             "/endpoint-2": 100,
             "/endpoint-3": 90,
@@ -165,7 +163,7 @@ class LogReporterTests(unittest.TestCase):
         )
 
     def test_build_hourly_series_returns_sorted_hours(self):
-        result = self.reporter.build_with_requests().build_hourly_series()
+        result = self.builder.build_with_requests().build_hourly_series()
 
         expected = [
             ("2026-06-01 00:00", 10),
@@ -176,7 +174,7 @@ class LogReporterTests(unittest.TestCase):
         self.assertEqual(expected, result)
 
     def test_hourly_table_contains_request_counts(self):
-        result = self.reporter.build_with_requests().generate_hourly_table()
+        result = self.builder.build_with_requests().generate_hourly_table()
 
         self.assertIn("2026-06-01 00:00", result)
         self.assertIn("2026-06-01 01:00", result)
@@ -187,7 +185,7 @@ class LogReporterTests(unittest.TestCase):
         self.assertIn("5", result)
 
     def test_hourly_table_shows_peak_traffic(self):
-        result = self.reporter.build_with_requests().generate_hourly_table()
+        result = self.builder.build_with_requests().generate_hourly_table()
 
         self.assertIn("Peak traffic:", result)
         self.assertIn(
@@ -200,7 +198,7 @@ class LogReporterTests(unittest.TestCase):
         )
 
     def test_hourly_table_shows_lowest_traffic(self):
-        result = self.reporter.build_with_requests().generate_hourly_table()
+        result = self.builder.build_with_requests().generate_hourly_table()
 
         self.assertIn("Lowest traffic:", result)
         self.assertIn(
@@ -213,7 +211,7 @@ class LogReporterTests(unittest.TestCase):
         )
 
     def test_hourly_histogram_contains_same_counts_as_table(self):
-        histogram = self.reporter.build_with_requests().generate_hourly_histogram()
+        histogram = self.builder.build_with_requests().generate_hourly_histogram()
 
         self.assertIn("2026-06-01 00:00", histogram)
         self.assertIn("2026-06-01 01:00", histogram)
@@ -224,13 +222,13 @@ class LogReporterTests(unittest.TestCase):
         self.assertIn("5", histogram)
 
     def test_hourly_histogram_marks_peak_and_low(self):
-        result = self.reporter.build_with_requests().generate_hourly_histogram()
+        result = self.builder.build_with_requests().generate_hourly_histogram()
 
         self.assertIn("PEAK", result)
         self.assertIn("LOW", result)
 
     def test_hourly_histogram_returns_message_when_empty(self):
-        result = self.reporter.build_with_no_requests().generate_hourly_histogram()
+        result = self.builder.build_with_no_requests().generate_hourly_histogram()
 
         self.assertEqual(
             "No hourly traffic data available.",
@@ -238,9 +236,26 @@ class LogReporterTests(unittest.TestCase):
         )
 
     def test_hourly_table_returns_message_when_empty(self):
-        result = self.reporter.build_with_no_requests().generate_hourly_table()
+        result = self.builder.build_with_no_requests().generate_hourly_table()
 
         self.assertEqual(
             result,
             "No hourly traffic data available.",
         )
+
+    def test_build_hourly_series_fills_gaps_with_zero(self):
+        reporter = self.builder.build_log_with_hourly(Counter({
+            "2026-06-01 00:00": 5,
+            "2026-06-01 01:00": 5,
+            "2026-06-01 02:00": 5,
+            "2026-06-01 05:00": 5,
+        }))
+
+        result = reporter.build_hourly_series()
+
+        self.assertEqual(len(result), 6)
+
+        result_dict = dict(result)
+        self.assertEqual(result_dict["2026-06-01 03:00"], 0)
+        self.assertEqual(result_dict["2026-06-01 04:00"], 0)
+        self.assertEqual(result_dict["2026-06-01 05:00"], 5)
